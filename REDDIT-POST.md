@@ -15,6 +15,6 @@ The goal is to make common property lookups and unit conversions quicker while s
 
 Important limitation: this is a student study aid, not a certified engineering reference. Some tables have limited ranges, some results use interpolation or approximations, and the built-in data have not yet been independently checked against every table in a specific textbook edition. Please verify values against your course's required tables before using them for graded work.
 
-Live tool: [ADD LIVE WEBSITE URL]
+Live tool: https://thermo-lookup.onrender.com
 
 Feedback and bug reports are welcome, especially if you can provide the textbook table and a test case that does not match.
