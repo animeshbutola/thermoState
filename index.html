@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Thermo Lookup: property finder for students</title>
+<meta name="claude:search" content="Interactive thermodynamics property finder for students. Pick water/steam, refrigerant R-134a, air or common ideal gases, enter temperature or pressure, and read interpolated saturated, superheated, compressed-liquid and ideal-gas properties from SI property tables. Works like a steam table calculator.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&display=swap">
+<style>
+:root{--bg:#f3f6f7;--card:#fff;--ink:#10272f;--mut:#566b73;--line:#d9e2e5;--acc:#0b7a75;--acct:#fff;--soft:#e4f1f0;--warn:#8a4b00;--wbg:#fff1dc;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1a1f;--card:#14262d;--ink:#e6f0f2;--mut:#93aab2;--line:#26404a;--acc:#4fd1c5;--acct:#07211f;--soft:#173a3a;--warn:#ffcf8a;--wbg:#3a2a12}}
+:root[data-theme="dark"]{--bg:#0d1a1f;--card:#14262d;--ink:#e6f0f2;--mut:#93aab2;--line:#26404a;--acc:#4fd1c5;--acct:#07211f;--soft:#173a3a;--warn:#ffcf8a;--wbg:#3a2a12}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Public Sans",system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:28px 16px 40px}
+h1{font-size:1.9rem;margin:0 0 4px;letter-spacing:-.02em}
+.sub{color:var(--mut);margin:0 0 22px;max-width:60ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.bar .sp{flex:1}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:8px 14px}
+button:hover{border-color:var(--acc)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.on{background:var(--acc);color:var(--acct);border-color:var(--acc);font-weight:600}
+#modes button{border-radius:999px;padding:5px 13px;font-size:.92rem}
+.pu{display:flex;gap:4px}.pu button{padding:4px 10px;font-size:.85rem}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-top:14px}
+#form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px 20px}
+label{display:block;font-weight:600;font-size:.92rem}
+label i{font-weight:400;color:var(--mut);font-style:normal}
+input,select{width:100%;margin-top:5px;font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.ch{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.ch button{padding:2px 9px;font-size:.82rem;border-radius:6px;color:var(--mut)}
+.pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.pill{background:var(--soft);border-radius:999px;padding:4px 12px;font-size:.92rem}
+.pill.a{background:var(--acc);color:var(--acct);font-weight:600}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+th{font-size:.85rem;color:var(--mut);font-weight:600}
+td:nth-child(2){color:var(--mut)}
+td b{font-weight:700}
+.m{background:var(--soft)}
+.msg{background:var(--wbg);color:var(--warn);padding:12px 14px;border-radius:8px}
+.note{color:var(--mut);font-size:.9rem;margin:12px 0 0}
+footer{color:var(--mut);font-size:.85rem;margin-top:22px}
+.hint{color:var(--mut);margin:10px 2px 0;font-size:.95rem}
+.units{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:0 0 12px;color:var(--mut);font-size:.85rem}
+.sh{font-size:1.05rem;margin:22px 0 6px}
+.guide{margin-top:30px}.guide h2{font-size:1.4rem;margin:0 0 4px;letter-spacing:-.01em}.guide h3{font-size:1.05rem;margin:0 0 6px}
+.guide .panel{margin-top:12px}.guide p,.guide li{margin:6px 0}.guide ul{padding-left:20px;margin:6px 0}
+.ex{border-left:4px solid var(--acc);padding:2px 0 2px 14px;margin:12px 0}
+.guide td,.guide th{white-space:normal;text-align:left}
+.big{font-size:1.05rem}
+</style></head><body><main>
+<h1>Thermo Lookup</h1>
+<p class="sub">Three steps: pick a substance, pick what you already know, type your numbers. The answers appear right away. Scroll down for a short lesson on how to decide which table and which row to use.</p>
+<div class="bar"><div class="seg" id="subs"></div></div>
+<div class="units" id="pu"></div>
+<div class="seg" id="modes"></div>
+<p class="hint" id="hint"></p>
+<div class="panel"><div id="form"></div></div>
+<div class="panel" id="out" aria-live="polite"></div>
+<section class="guide">
+<h2>Teaching guide: how to find the state and pick the right table</h2>
+<p class="sub">For a pure substance such as water, <b>two independent properties</b> (for example T and P) fix the state. The hard part is knowing <em>what phase</em> you are in. Always decide that first.</p>
+
+<div class="panel"><h3>Step 1. Write down what you know</h3>
+<p>List the substance and the two properties you were given (T, P, v, u, h or s). Convert units now: temperature in °C, pressure in kPa or MPa.</p></div>
+
+<div class="panel"><h3>Step 2. Compare with the boiling (saturation) line</h3>
+<p>Water at a given pressure boils at one temperature, T<sub>sat</sub>. Look it up in the pressure table (A–5), or use this page. Then compare:</p>
+<div class="tw"><table><tr><th>If you know<th>Compare<th>Result</tr>
+<tr><td>T and P<td>T with T<sub>sat</sub> at that P<td>T &lt; T<sub>sat</sub>: <b>compressed liquid</b><br>T = T<sub>sat</sub>: <b>saturated</b> (need x)<br>T &gt; T<sub>sat</sub>: <b>superheated vapor</b></tr>
+<tr><td>T and P<td>P with P<sub>sat</sub> at that T<td>P &gt; P<sub>sat</sub>: <b>compressed liquid</b><br>P &lt; P<sub>sat</sub>: <b>superheated vapor</b></tr>
+<tr><td>v (or u, h, s) and T or P<td>The value with its f and g values at that T or P<td>v &lt; v<sub>f</sub>: <b>compressed liquid</b><br>v<sub>f</sub> ≤ v ≤ v<sub>g</sub>: <b>saturated mixture</b><br>v &gt; v<sub>g</sub>: <b>superheated vapor</b></tr></table></div>
+<p>Memory trick: <b>hotter than boiling means steam; colder than boiling means liquid.</b></p></div>
+
+<div class="panel"><h3>Step 3. Use the table that matches the phase</h3>
+<ul><li><b>Saturated mixture:</b> use A–4 (by T) or A–5 (by P). Find x, then use <b>property = f + x·fg</b>.</li>
+<li><b>Superheated vapor:</b> use A–6. Find the pressure block, then the temperature row.</li>
+<li><b>Compressed liquid:</b> use A–7 if the pressure is very high. Otherwise approximate with the saturated liquid at the same T (v ≈ v<sub>f</sub>@T, h ≈ h<sub>f</sub>@T).</li>
+<li><b>Gas far from its boiling point</b> (T<sub>r</sub> &gt; 2, or P<sub>r</sub> &lt; 0.1): the ideal-gas law Pv = RT is usually good enough.</li></ul></div>
+
+<div class="panel"><h3>Step 4. Worked examples (try them in the tool above)</h3>
+<div class="ex"><p><b>Example A.</b> Water at 1 MPa and 200 °C.</p><p>T<sub>sat</sub> at 1 MPa is 179.88 °C. Since 200 °C is higher, the water is <b>superheated vapor</b>. Table A–6 gives v = 0.20602 m³/kg and h = 2828.3 kJ/kg. In the tool: <em>Water → Any state: T and P</em>.</p></div>
+<div class="ex"><p><b>Example B.</b> Water at 100 kPa with v = 0.5 m³/kg.</p><p>At 100 kPa, v<sub>f</sub> = 0.001043 and v<sub>g</sub> = 1.6941. Since 0.5 lies between them, it is a <b>saturated mixture</b>.</p><p>x = (v − v<sub>f</sub>) / v<sub>fg</sub> = (0.5 − 0.001043) / (1.6941 − 0.001043) ≈ <b>0.295</b>, so about 29.5 % of the mass is vapor. Then h = h<sub>f</sub> + x·h<sub>fg</sub>. In the tool: <em>Saturated, by P</em>, then pick “v” under “Find quality from a known…”.</p></div>
+<div class="ex"><p><b>Example C.</b> Water at 5 MPa and 100 °C.</p><p>T<sub>sat</sub> at 5 MPa is 263.94 °C. The water is far colder than that, so it is <b>compressed liquid</b>. Use v ≈ v<sub>f</sub>@100 °C = 0.001043 m³/kg and h ≈ h<sub>f</sub>@100 °C ≈ 419 kJ/kg.</p></div></div>
+
+<div class="panel"><h3>Step 5. Know your tables and symbols</h3>
+<div class="tw"><table><tr><th>Table<th>What it holds<th>Use it when</tr>
+<tr><td>A–4 / A–5<td>Saturated water by T / by P<td>Boiling, condensing, or mixtures</tr>
+<tr><td>A–6<td>Superheated steam<td>T &gt; T<sub>sat</sub> at that P</tr>
+<tr><td>A–7<td>Compressed liquid<td>Liquid at high pressure</tr>
+<tr><td>A–11 to A–13<td>R-134a saturated and superheated<td>Refrigeration cycles</tr>
+<tr><td>A–17<td>Air with P<sub>r</sub>, v<sub>r</sub>, s°<td>Isentropic air processes with changing c<sub>p</sub></tr>
+<tr><td>A–1 / A–2<td>R, critical point, c<sub>p</sub>, c<sub>v</sub><td>Ideal-gas problems</tr></table></div>
+<ul><li><b>f</b> = saturated liquid, <b>g</b> = saturated vapor, <b>fg</b> = g − f (the change on boiling).</li>
+<li><b>x</b> = quality = mass of vapor ÷ total mass. It only means something inside the mixture region.</li>
+<li><b>Triple point</b> of water: 0.01 °C. <b>Critical point</b>: 373.95 °C and 22.064 MPa. Above it there is no distinct boiling.</li></ul></div>
+
+<div class="panel"><h3>Step 6. Key formulas</h3>
+<ul><li>Quality: <b>x = (v − v<sub>f</sub>) / v<sub>fg</sub></b>. The same works for u, h and s.</li>
+<li>Mixture: <b>property = f + x·fg</b>. Enthalpy: <b>h = u + Pv</b>.</li>
+<li>Ideal gas: <b>Pv = RT</b>, Δh = c<sub>p</sub>ΔT, Δu = c<sub>v</sub>ΔT, k = c<sub>p</sub>/c<sub>v</sub>, c<sub>p</sub> − c<sub>v</sub> = R.</li>
+<li>Is it ideal? <b>Z = Pv/RT ≈ 1</b>. It is usually true when T<sub>r</sub> = T/T<sub>cr</sub> &gt; 2 or P<sub>r</sub> = P/P<sub>cr</sub> &lt; 0.1.</li>
+<li>Isentropic ideal gas, constant k: <b>T₂/T₁ = (P₂/P₁)<sup>(k−1)/k</sup></b>. With the air table: <b>P₂/P₁ = P<sub>r2</sub>/P<sub>r1</sub></b>.</li>
+<li>Ideal turbine or compressor (adiabatic, no heat loss): <b>w = h₁ − h₂</b> per kg. A negative result means work goes in.</li></ul></div>
+
+<div class="panel"><h3>Step 7. Interpolating by hand</h3>
+<p>When your value falls between two table rows: <b>y = y₁ + (x − x₁)·(y₂ − y₁)/(x₂ − x₁)</b>.</p>
+<div class="ex"><p>Water at 1 MPa and 225 °C lies between the 200 °C and 250 °C rows. v = 0.20602 + (225 − 200)/(250 − 200) × (0.23275 − 0.20602) ≈ <b>0.2194 m³/kg</b>.</p></div></div>
+
+<div class="panel"><h3>Isentropic processes for an ideal gas</h3>
+<ul><li><b>Isentropic = adiabatic and reversible</b>, so Δs = 0. It is the ideal limit for compressors, turbines, nozzles and diffusers.</li>
+<li><b>Constant k (small temperature change):</b> T₂/T₁ = (P₂/P₁)<sup>(k−1)/k</sup> = (v₁/v₂)<sup>k−1</sup>, and P·v<sup>k</sup> = constant.</li>
+<li><b>Variable specific heats (large temperature change):</b> set Δs = 0 in s°₂ − s°₁ − R·ln(P₂/P₁) = 0, so s°₂ = s°₁ + R·ln(P₂/P₁). Find the T where the table shows that s°. For air the table shortcut is P₂/P₁ = P<sub>r2</sub>/P<sub>r1</sub>.</li>
+<li><b>Work:</b> an open device (turbine, compressor) has w = h₁ − h₂. A closed piston–cylinder has w = u₁ − u₂. Turbines give positive work out; compressors give negative.</li>
+<li><b>Real machines:</b> turbine efficiency η<sub>t</sub> = (h₁ − h₂,actual)/(h₁ − h₂,isentropic). Compressor efficiency η<sub>c</sub> = (h₂,isentropic − h₁)/(h₂,actual − h₁).</li></ul></div>
+
+<div class="panel"><h3>Ideal-gas enthalpy, internal energy and entropy</h3>
+<ul><li>For an ideal gas, <b>h and u depend on temperature only</b>. They do not change with pressure.</li>
+<li><b>Δh = ∫c<sub>p</sub>dT</b> and <b>Δu = ∫c<sub>v</sub>dT</b>. For a small ΔT you can use constant c<sub>p</sub>. For a large ΔT use the gas tables (variable specific heats). The tool shows both so you can see the error.</li>
+<li><b>u = h − RT</b> (per unit mass), so one table gives both.</li>
+<li><b>Entropy depends on T and P.</b> Tables list s°, the value at 1 atm. Then <b>Δs = s°₂ − s°₁ − R·ln(P₂/P₁)</b>. With constant c<sub>p</sub>: Δs = c<sub>p</sub>·ln(T₂/T₁) − R·ln(P₂/P₁).</li>
+<li>Reading the answer: Δs &gt; 0 is allowed for an adiabatic process, Δs = 0 is ideal (isentropic), and Δs &lt; 0 in an adiabatic process is impossible.</li>
+<li>Absolute h and s values are measured from a reference point chosen by the table. Only <b>differences</b> are physically meaningful, so never mix values from different tables.</li></ul></div>
+
+<div class="panel"><h3>Step 8. Units and conversions</h3>
+<p>The built-in tables are in SI. This page converts your inputs and answers to the units you choose in the unit bar (use <b>English</b> for °F, psia, Btu and lbm in one click).</p>
+<ul><li>Temperature: K = °C + 273.15. °F = 1.8·°C + 32. R = °F + 459.67 = 1.8·K.</li>
+<li>Pressure: 1 bar = 100 kPa. 1 atm = 101.325 kPa = 14.696 psia. 1 psia = 6.895 kPa.</li>
+<li>Energy: 1 Btu = 1.0551 kJ = 778.17 ft·lbf. So 1 Btu/lbm = 2.326 kJ/kg.</li>
+<li>Mass and volume: 1 lbm = 0.4536 kg. 1 ft³/lbm = 0.06243 m³/kg.</li>
+<li><b>Use absolute values in gas laws:</b> temperature in K or R (never °C or °F), and absolute pressure (psia, not psig). Absolute = gauge + atmospheric.</li></ul></div>
+
+<div class="panel"><h3>Common mistakes</h3>
+<ul><li>Reading the superheated table before checking T against T<sub>sat</sub>.</li>
+<li>Using x when the state is not a mixture. Quality only exists between 0 and 1.</li>
+<li>Mixing kPa and MPa, or °C and K.</li>
+<li>Using R-134a table values with the P–h chart. They use different reference states.</li>
+<li>Forgetting that x = 0 is saturated liquid and x = 1 is saturated vapor.</li></ul></div>
+</section>
+<footer>Educational tool. Always confirm against your textbook tables for graded work. Water uses u = 0 for saturated liquid at the triple point; R-134a uses h = s = 0 for saturated liquid at −40 °C (do not mix with the P–h chart, Fig. A–14).</footer>
+</main>
+<script>
+const $=s=>document.querySelector(s),n=x=>x==null||isNaN(x)?"—":x===0?"0":""+ +(+x).toPrecision(5);
+const PU={kPa:1,MPa:1000,bar:100,psia:6.894757},EF={kJ:1,Btu:.9478171,"ft·lbf":737.5621};
+const TF={"°C":[c=>c,x=>x],"K":[c=>c+273.15,x=>x-273.15],"°F":[c=>c*1.8+32,x=>(x-32)/1.8],"R":[c=>(c+273.15)*1.8,x=>x/1.8-273.15]};
+const UG={tu:["Temp",["°C","K","°F","R"]],pu:["Pressure",Object.keys(PU)],eu:["Energy",Object.keys(EF)],mu:["Mass",["kg","lbm"]]};
+// Convert an SI value (identified by its SI unit string) to the selected units
+function cvt(u,x){const L=S.mu=="lbm",k=EF[S.eu]/(L?2.2046226:1),F=S.tu=="°F"||S.tu=="R",sv=L?16.01846:1;
+return({"m³/kg":[L?"ft³/lbm":"m³/kg",x*sv],"kJ/kg":[S.eu+"/"+S.mu,x*k],"kJ/kg·K":[S.eu+"/"+S.mu+"·"+(F?"R":"K"),x*k/(F?1.8:1)],"kg/m³":[L?"lbm/ft³":"kg/m³",x*(L?.062428:1)],"m³/kmol":[L?"ft³/lbmol":"m³/kmol",x*sv],"m/s":[L?"ft/s":"m/s",x*(L?3.28084:1)],"kg/kmol":[L?"lbm/lbmol":"kg/kmol",x],"K":[S.tu,TF[S.tu][0](x-273.15)],"°C":[S.tu,TF[S.tu][0](x)],"kPa":[S.pu,x/PU[S.pu]]})[u]||[u,x]}
+const isT=f=>f.id=="T"||f.id=="T2",cv=(u,x)=>cvt(u,x)[1],tt=x=>{const c=cvt("°C",x);return n(c[1])+" "+c[0]},tk=x=>tt(x-273.15);
+function fromCanon(f,r){return r===""?"":f.p?+(r/PU[S.pu]).toPrecision(6):isT(f)?+TF[S.tu][0](f.u=="K"?r-273.15:r).toPrecision(6):f.id=="kv"?+(r*cv(KU[S.v.kp],1)).toPrecision(6):r}
+function toCanon(f,x){return f.p?x*PU[S.pu]:isT(f)?(c=>f.u=="K"?c+273.15:c)(TF[S.tu][1](x)):f.id=="kv"?x/cv(KU[S.v.kp],1):x}
+// Saturated rows: T,P(kPa),vf,vg,uf,ufg,ug,hf,hfg,hg,sf,sfg,sg
+const W=[[0.01,0.6117,0.001,206.00,0,2374.9,2374.9,0.001,2500.9,2500.9,0,9.1556,9.1556],[10,1.2281,0.001,106.32,42.02,2346.6,2388.7,42.022,2477.2,2519.2,0.1511,8.7488,8.8999],[20,2.3392,0.001002,57.762,83.913,2318.4,2402.3,83.915,2453.5,2537.4,0.2965,8.3696,8.6661],[30,4.2469,0.001004,32.879,125.73,2290.2,2415.9,125.74,2429.8,2555.6,0.4368,8.0152,8.452],[40,7.3851,0.001008,19.515,167.53,2261.9,2429.4,167.53,2406,2573.5,0.5724,7.6832,8.2556],[50,12.352,0.001012,12.026,209.33,2233.4,2442.7,209.34,2382,2591.3,0.7038,7.371,8.0748],[60,19.947,0.001017,7.667,251.16,2204.7,2455.9,251.18,2357.7,2608.8,0.8313,7.0769,7.9082],[70,31.202,0.001023,5.0396,293.04,2175.8,2468.9,293.07,2333,2626.1,0.9551,6.7989,7.754],[80,47.416,0.001029,3.4053,334.97,2146.6,2481.6,335.02,2308,2643,1.0756,6.5355,7.6111],[90,70.183,0.001036,2.3593,376.97,2117,2494,377.04,2282.5,2659.6,1.1929,6.2853,7.4782],[100,101.42,0.001043,1.672,419.06,2087,2506,419.17,2256.4,2675.6,1.3072,6.047,7.3542],[120,198.67,0.00106,0.89133,503.6,2025.3,2528.9,503.81,2202.1,2706,1.5279,5.6013,7.1292],[140,361.53,0.00108,0.5085,588.77,1960.9,2549.6,589.16,2144.3,2733.5,1.7392,5.1901,6.9294],[160,618.23,0.001102,0.3068,674.79,1893,2567.8,675.47,2082,2757.5,1.9426,4.8066,6.7492],[180,1002.8,0.001127,0.19384,761.92,1820.9,2582.8,763.05,2014.2,2777.2,2.1392,4.4448,6.5841],[200,1554.9,0.001157,0.12721,850.46,1743.7,2594.2,852.26,1939.8,2792,2.3305,4.0997,6.4302],[220,2319.6,0.00119,0.086094,940.79,1660.5,2601.3,943.55,1857.4,2801,2.5176,3.7664,6.284],[240,3347,0.001229,0.059707,1033.4,1569.8,2603.1,1037.5,1765.5,2803,2.7018,3.4405,6.1424],[260,4692.3,0.001276,0.042175,1128.8,1469.9,2598.7,1134.8,1661.8,2796.6,2.8847,3.1169,6.0017],[280,6416.6,0.001333,0.030153,1228.2,1358.2,2586.4,1236.7,1543.2,2779.9,3.0681,2.7898,5.8579],[300,8587.9,0.001404,0.021659,1332.7,1230.9,2563.6,1344.8,1404.8,2749.6,3.2548,2.4511,5.7059],[320,11284,0.001499,0.01547,1445.1,1080.9,2526,1462,1238.5,2700.6,3.4491,2.0881,5.5372],[340,14601,0.001638,0.010783,1570.7,893.8,2464.5,1594.6,1027.4,2622,3.6602,1.6756,5.3358],[360,18666,0.001895,0.00695,1726.2,625.7,2351.9,1761.5,720.1,2481.6,3.9165,1.1373,5.0537],[373.95,22064,0.003106,0.003106,2015.7,0,2015.7,2084.3,0,2084.3,4.407,0,4.407]];
+const R=[[-40,51.25,0.0007054,0.36081,-0.036,207.4,207.37,0,225.86,225.86,0,0.96866,0.96866],[-30,84.43,0.0007203,0.2258,12.59,200.52,213.11,12.65,219.52,232.17,0.05301,0.90278,0.95579],[-20,132.82,0.0007362,0.14729,25.39,193.45,218.84,25.49,212.91,238.41,0.10463,0.84101,0.94564],[-10,200.74,0.0007535,0.099516,38.4,186.14,224.54,38.55,205.96,244.51,0.15504,0.78263,0.93766],[0,293.01,0.0007723,0.069255,51.63,178.53,230.16,51.86,198.6,250.45,0.20439,0.72701,0.93139],[10,414.89,0.000793,0.049403,65.1,170.56,235.67,65.43,190.73,256.16,0.25286,0.67356,0.92641],[20,572.07,0.0008161,0.035969,78.86,162.16,241.02,79.32,182.27,261.59,0.30063,0.62172,0.92234],[30,770.64,0.0008421,0.026622,92.93,153.22,246.14,93.58,173.08,266.66,0.34789,0.57091,0.91879],[40,1017.1,0.000872,0.019952,107.38,143.6,250.97,108.26,163,271.27,0.39486,0.52049,0.91536],[52,1386.2,0.000915,0.014265,125.33,130.88,256.21,126.59,149.39,275.98,0.45126,0.45941,0.91067],[60,1682.8,0.0009498,0.011434,137.76,121.46,259.22,139.36,139.1,278.46,0.4892,0.41749,0.90669],[70,2118.2,0.0010037,0.008642,154.01,108.14,262.15,156.13,124.32,280.46,0.53755,0.36227,0.89982],[80,2635.3,0.0010772,0.006436,171.4,92.23,263.63,174.24,106.35,280.59,0.588,0.30111,0.88912],[90,3246.9,0.0011932,0.004599,190.89,71.29,262.18,194.76,82.35,277.11,0.64336,0.22674,0.8701]];
+// Superheated water: [P kPa, rows of T,v,u,h,s] (first row = saturated vapor)
+const SH=[[50,[[81.32,3.2403,2483.2,2645.2,7.5931],[100,3.4187,2511.5,2682.4,7.6953],[150,3.8897,2585.7,2780.2,7.9413],[200,4.3562,2660,2877.8,8.1592],[250,4.8206,2735.1,2976.2,8.3568],[300,5.2841,2811.6,3075.8,8.5387],[400,6.2094,2968.9,3279.3,8.8659],[500,7.1338,3132.6,3489.3,9.1566],[600,8.0577,3303.1,3706,9.4201]]],[100,[[99.61,1.6941,2505.6,2675,7.3589],[150,1.9367,2582.9,2776.6,7.6148],[200,2.1724,2658.2,2875.5,7.8356],[250,2.4062,2733.9,2974.5,8.0346],[300,2.6389,2810.7,3074.5,8.2172],[400,3.1027,2968.3,3278.6,8.5452],[500,3.5655,3132.2,3488.7,8.8362],[600,4.0279,3302.8,3705.6,9.0999]]],[500,[[151.83,0.37483,2560.7,2748.1,6.8207],[200,0.42503,2643.3,2855.8,7.061],[250,0.47443,2723.8,2961,7.2725],[300,0.52261,2803.3,3064.6,7.4614],[400,0.61731,2963.7,3272.4,7.7956],[500,0.71095,3129,3484.5,8.0893],[600,0.80409,3300.4,3702.5,8.3544]]],[1000,[[179.88,0.19437,2582.8,2777.1,6.585],[200,0.20602,2622.3,2828.3,6.6956],[250,0.23275,2710.4,2943.1,6.9265],[300,0.25799,2793.7,3051.6,7.1246],[400,0.30661,2957.9,3264.5,7.467],[500,0.35411,3125,3479.1,7.7642],[600,0.40111,3297.5,3698.6,8.0311]]],[2000,[[212.38,0.099587,2599.1,2798.3,6.339],[225,0.10381,2628.5,2836.1,6.416],[250,0.1115,2680.3,2903.3,6.5475],[300,0.12551,2773.2,3024.2,6.7684],[400,0.15122,2945.9,3248.4,7.1292],[500,0.17568,3116.9,3468.3,7.4337],[600,0.19962,3291.5,3690.7,7.7043]]],[5000,[[263.94,0.03945,2597,2794.2,5.9737],[300,0.04535,2699,2925.7,6.2111],[350,0.05197,2809.5,3069.3,6.4516],[400,0.05784,2907.5,3196.7,6.6483],[500,0.06858,3091.8,3434.7,6.9781],[600,0.0787,3273.3,3666.9,7.2605]]],[10000,[[311,0.018028,2545.2,2725.5,5.6159],[350,0.02244,2699.6,2924,5.946],[400,0.026436,2833.1,3097.5,6.2141],[500,0.032811,3047,3375.1,6.5995],[600,0.038378,3242,3625.8,6.9045]]]];
+// Air (A-17): T,h,Pr,u,vr,s0
+const A=[[200,199.97,0.3363,142.56,1707,1.29559],[250,250.05,0.7329,178.28,979,1.51917],[300,300.19,1.386,214.07,621.2,1.70203],[350,350.49,2.379,250.02,422.2,1.85708],[400,400.98,3.806,286.16,301.6,1.99194],[450,451.8,5.775,322.62,223.6,2.11161],[500,503.02,8.411,359.49,170.6,2.21952],[600,607.02,16.28,434.78,105.8,2.40902],[700,713.27,28.8,512.33,69.76,2.57277],[800,821.95,47.75,592.3,48.08,2.71787],[900,932.93,75.29,674.58,34.31,2.84856],[1000,1046.04,114,758.94,25.17,2.9677],[1100,1161.07,167.1,845.33,18.896,3.07732],[1200,1277.79,238,933.33,14.47,3.17888],[1400,1515.42,450.5,1113.52,8.919,3.362],[1600,1757.57,791.2,1298.3,5.804,3.52364],[1800,2003.3,1310,1487.2,3.994,3.6684],[2000,2252.1,2068,1678.7,2.776,3.7994]];
+// Ideal-gas h (kJ/kmol) and s° (kJ/kmol·K) at TG temperatures (A–18 to A–23). u = h − Ru·T.
+const TG=[300,400,500,600,800,1000,1200,1600,1800,2000,2500,3000];
+const IG={"Nitrogen (N₂)":[[8723,11640,14581,17563,23714,30129,36777,50571,57651,64810,82981,101407],[191.682,200.071,206.63,212.066,220.907,228.057,234.115,244.028,248.195,251.969,260.073,266.793]],
+"Oxygen (O₂)":[[8736,11711,14770,17929,24523,31389,38447,52961,60371,67881,87057,106780],[205.213,213.765,220.589,226.346,235.81,243.471,249.906,260.333,264.701,268.655,277.207,284.399]],
+"Carbon dioxide (CO₂)":[[9431,13372,17678,22280,32179,42769,53848,76944,88806,100804,131290,162226],[213.915,225.225,234.814,243.199,257.408,269.215,279.307,295.901,302.884,309.21,322.808,334.084]],
+"Carbon monoxide (CO)":[[8723,11644,14600,17611,23844,30355,37095,51053,58191,65408,83692,102210],[197.723,206.125,212.719,218.204,227.162,234.421,240.663,250.592,254.797,258.6,266.755,273.508]],
+"Hydrogen (H₂)":[[8522,11426,14350,17280,23171,29154,35262,47990,54618,61400,78960,97211],[130.754,139.106,145.628,150.968,159.44,166.114,171.682,180.82,184.724,188.297,196.125,202.778]],
+"Steam (H₂O)":[[9966,13356,16828,20402,27896,35882,44380,62748,72513,82593,108868,136264],[188.928,198.673,206.413,212.92,223.693,232.597,240.333,253.513,259.262,264.571,276.286,286.273]]};
+// returns [h kJ/kg, s° kJ/kg·K] or null when no table covers the gas or temperature
+function hs(gn,T){if(gn=="Air"){const r=at(A,T,0,[2,4]);return r&&[r[1],r[5]]}
+const t=IG[gn],M=G[gn][4];if(!t||T<TG[0]||T>TG[11])return null;let i=0;while(i<10&&T>TG[i+1])i++;const f=(T-TG[i])/(TG[i+1]-TG[i]);
+return[(t[0][i]+f*(t[0][i+1]-t[0][i]))/M,(t[1][i]+f*(t[1][i+1]-t[1][i]))/M]}
+// Gases (A-1, A-2a): R, cp, cv, k, M, Tcr(K), Pcr(MPa)
+const G={"Air":[.287,1.005,.718,1.4,28.97,132.5,3.77],"Nitrogen (N₂)":[.2968,1.039,.743,1.4,28.013,126.2,3.39],"Oxygen (O₂)":[.2598,.918,.658,1.395,31.999,154.8,5.08],"Carbon dioxide (CO₂)":[.1889,.846,.657,1.289,44.01,304.2,7.39],"Hydrogen (H₂)":[4.124,14.307,10.183,1.405,2.016,33.3,1.3],"Helium (He)":[2.0769,5.1926,3.1156,1.667,4.003,5.3,.23],"Argon (Ar)":[.2081,.5203,.3122,1.667,39.948,151,4.86],"Methane (CH₄)":[.5182,2.2537,1.7354,1.299,16.043,191.1,4.64],"Carbon monoxide (CO)":[.2968,1.04,.744,1.4,28.011,133,3.5],"Steam (H₂O)":[.4615,1.8723,1.4108,1.327,18.015,647.1,22.06]};
+
+// ---- interpolation ----
+function at(rows,x,c,lg,xl){if(x<rows[0][c]||x>rows[rows.length-1][c])return null;let i=0;while(i<rows.length-2&&x>rows[i+1][c])i++;const a=rows[i],b=rows[i+1],t=xl?Math.log(x/a[c])/Math.log(b[c]/a[c]):(x-a[c])/(b[c]-a[c]);return a.map((v,j)=>j==c?x:mix1(v,b[j],t,lg.includes(j)))}
+function mix1(a,b,t,l){return l&&a>0&&b>0?Math.exp(Math.log(a)+t*(Math.log(b)-Math.log(a))):a+t*(b-a)}
+const mixA=(a,b,t,lg)=>a.map((v,j)=>mix1(v,b[j],t,lg.includes(j)));
+function brk(P,T){const i=SH.findIndex((s,k)=>k<SH.length-1&&P<=SH[k+1][0]),[pl,rl]=SH[i],[ph,rh]=SH[i+1],t=Math.log(P/pl)/Math.log(ph/pl),a=at(rl,T,0,[1]),b=at(rh,T,0,[1]);return[a&&(b||!t)?mixA(a,b||a,t,[1]):null,rh[1][0]]}
+function sh(P,T,sp){let[r,T2]=brk(P,T);if(r)return r;const c=brk(P,T2)[0],s=[sp[0],sp[3],sp[6],sp[9],sp[12]];return mixA(s,c,(T-s[0])/(T2-s[0]),[1]).map((x,j)=>j?x:T)}
+
+// ---- UI state ----
+const XQ={id:"x",l:"Quality x (optional, 0–1)",d:"",ch:[0,.25,.5,.75,1]},
+KP={id:"kp",l:"Find quality from a known…",d:"",o:[["","— none —"],["v","specific volume v"],["u","internal energy u"],["h","enthalpy h"],["s","entropy s"]]},
+KV={id:"kv",l:"Known value",u:"v, u, h or s units",d:""};
+const FD={"water.T":[{id:"T",l:"Temperature",u:"°C",d:100,ch:[25,50,100,200,300]},XQ,KP,KV],
+"water.P":[{id:"P",l:"Pressure",p:1,d:101.325,ch:[10,101.325,500,1000,5000]},XQ,KP,KV],
+"water.S":[{id:"T",l:"Temperature",u:"°C",d:200,ch:[50,100,200,300,500]},{id:"P",l:"Pressure",p:1,d:1000,ch:[100,500,1000,2000,5000,10000]}],
+"r134a.T":[{id:"T",l:"Temperature",u:"°C",d:0,ch:[-20,0,25,40,60]},XQ,KP,KV],
+"r134a.P":[{id:"P",l:"Pressure",p:1,d:800,ch:[140,320,800,1000,1600]},XQ,KP,KV],
+"air.prop":[{id:"T",l:"Temperature",u:"K",d:300,ch:[250,300,500,800,1000,1500]}],
+"air.isen":[{id:"T",l:"Inlet temperature T₁",u:"K",d:300,ch:[300,400,500,800]},{id:"r",l:"Pressure ratio P₂/P₁",u:"",d:8,ch:[.1,2,4,8,10,20]}],
+"gas.prop":[{id:"g",l:"Gas",d:"Air",o:Object.keys(G).map(k=>[k,k])},{id:"T",l:"Temperature",u:"K",d:300,ch:[250,300,400,600,1000]},{id:"P",l:"Pressure",p:1,d:100,ch:[10,100,500,1000,5000]},{id:"T2",l:"Final temperature T₂ (optional)",u:"K",d:"",ch:[300,600,1000,1500]},{id:"P2",l:"Final pressure P₂ (optional)",p:1,d:"",ch:[100,500,1000,2000]}]};
+FD["gas.isen"]=[{id:"g",l:"Gas",d:"Air",o:Object.keys(G).map(k=>[k,k])},{id:"T",l:"Inlet temperature T₁",u:"K",d:300,ch:[250,300,400,600,1000]},{id:"P",l:"Inlet pressure P₁",p:1,d:100,ch:[100,500,1000]},{id:"r",l:"Pressure ratio P₂/P₁ (ignored if T₂ is given)",d:8,ch:[.1,2,4,8,10,20]},{id:"T2",l:"Or final temperature T₂ (optional)",u:"K",d:"",ch:[400,600,800,1000]}];
+const SUBS={water:["Water / steam",[["T","Saturated, by T"],["P","Saturated, by P"],["S","Any state: T and P"]]],r134a:["R-134a",[["T","Saturated, by T"],["P","Saturated, by P"]]],air:["Air tables",[["prop","Properties at T"],["isen","Isentropic process"]]],gas:["Ideal gases",[["prop","Properties and changes"],["isen","Isentropic process"]]]};
+const KU={v:"m³/kg",u:"kJ/kg",h:"kJ/kg",s:"kJ/kg·K"};
+const HINT={"water.T":"Use this when liquid and vapor exist together (boiling or condensing) and you know the temperature. You get the matching pressure and the liquid, vapor and mixture values.","water.P":"Same idea, but you know the pressure. You get the boiling temperature and all the values.","water.S":"Not sure what phase it is? Enter T and P. The tool tells you if it is compressed liquid, boiling, or superheated steam, then gives the values.","r134a.T":"Refrigerant boiling or condensing at a known temperature.","r134a.P":"Refrigerant boiling or condensing at a known pressure.","air.prop":"Look up h, u, Pr, vr and s° for air at a temperature.","air.isen":"For a compressor or turbine with no entropy change. Give the start temperature and the pressure ratio.","gas.prop":"Pick a gas and enter T and P to get v, density, h, u and s. Fill in a final state to also get Δh, Δu and Δs.","gas.isen":"For an ideal compressor, turbine, nozzle or piston (no heat transfer, no friction, Δs = 0). Give the pressure ratio, or the final temperature, and get the other end state and the work."};
+let S={sub:"water",mode:"T",pu:"kPa",tu:"°C",eu:"kJ",mu:"kg",v:{}};
+const key=()=>S.sub+(S.mode?"."+S.mode:""),fields=()=>FD[key()];
+function reset(){S.v={};fields().forEach(f=>S.v[f.id]=f.d)}
+function setSub(s){S.sub=s;S.mode=SUBS[s][1].length?SUBS[s][1][0][0]:"";reset();render()}
+function setMode(m){S.mode=m;reset();render()}
+function setU(k,u){S[k]=u;render()}
+function setSys(e){Object.assign(S,e?{tu:"°F",pu:"psia",eu:"Btu",mu:"lbm"}:{tu:"°C",pu:"kPa",eu:"kJ",mu:"kg"});render()}
+function pick(id,c){S.v[id]=c;render()}
+function inp(id,v){const f=fields().find(q=>q.id==id);S.v[id]=v===""||isNaN(+v)?v:toCanon(f,+v);id=="kp"?(S.v.x="",S.v.kv="",render()):calc()}
+function render(){$("#hint").textContent=HINT[key()]||"";
+$("#subs").innerHTML=Object.entries(SUBS).map(([k,a])=>`<button class="${k==S.sub?"on":""}" onclick="setSub('${k}')">${a[0]}</button>`).join("");
+$("#modes").innerHTML=SUBS[S.sub][1].map(([k,l])=>`<button class="${k==S.mode?"on":""}" onclick="setMode('${k}')">${l}</button>`).join("");
+$("#pu").innerHTML=`<div class="pu"><button onclick="setSys(0)">SI</button><button onclick="setSys(1)">English</button></div>`+(S.sub=="air"?["tu","eu","mu"]:["tu","pu","eu","mu"]).map(k=>`<span>${UG[k][0]}</span><div class="pu">${UG[k][1].map(u=>`<button class="${u==S[k]?"on":""}" onclick="setU('${k}','${u}')">${u}</button>`).join("")}</div>`).join("");
+$("#form").innerHTML=fields().filter(f=>(f.id!="kv"||S.v.kp)&&(f.id!="x"||!S.v.kp)).map(f=>{const raw=S.v[f.id],val=fromCanon(f,raw);
+if(f.o)return`<label>${f.l}<select onchange="inp('${f.id}',this.value)">${f.o.map(([a,b])=>`<option value="${a}"${raw==a?" selected":""}>${b}</option>`).join("")}</select></label>`;
+return`<div><label>${f.l} <i>${f.p?S.pu:isT(f)?S.tu:f.id=="kv"?cvt(KU[S.v.kp],0)[0]:f.u||""}</i><input type="number" step="any" value="${val}" oninput="inp('${f.id}',this.value,${f.p?1:0})"></label>${f.ch?`<div class="ch">${f.ch.map(c=>`<button onclick="pick('${f.id}',${c*(f.p?1:1)})">${n(f.p?c/PU[S.pu]:isT(f)?fromCanon(f,c):c)}</button>`).join("")}</div>`:""}</div>`}).join("");
+calc()}
+
+// ---- output helpers ----
+const err=m=>`<div class="msg">${m}</div>`,note=m=>`<p class="note">${m}</p>`,pill=(t,a)=>`<span class="pill${a?" a":""}">${t}</span>`,pp=P=>n(P/PU[S.pu])+" "+S.pu;
+const simple=(rows,h)=>`<div class="tw"><table><tr><th>Property<th>Unit<th>Value</tr>${rows.map(r=>{const c=cvt(r[1],r[2]);return`<tr><td>${r[0]}<td>${c[0]}<td><b>${n(c[1])}</b></tr>`}).join("")}</table></div>`;
+function satTable(r,x,kp,kv){const[T,P,vf,vg,uf,ufg,ug,hf,hfg,hg,sf,sfg,sg]=r,
+L=[["v","Specific volume v","m³/kg",vf,vg-vf,vg],["u","Internal energy u","kJ/kg",uf,ufg,ug],["h","Enthalpy h","kJ/kg",hf,hfg,hg],["s","Entropy s","kJ/kg·K",sf,sfg,sg]];
+let msg="";
+if(kp&&kv!==""&&!isNaN(+kv)){const l=L.find(q=>q[0]==kp);x=(kv-l[3])/l[4];if(x<0){msg=err(`x = ${n(x)} is below 0: compressed (subcooled) liquid at this state.`);x=null}else if(x>1){msg=err(`x = ${n(x)} is above 1: superheated vapor at this state. Use “Any state: T and P” for properties.`);x=null}}
+else if(x!=null&&(x<0||x>1))return err("Quality must be between 0 and 1.");
+const hx=x!=null;
+return`<div class="pills">${pill(`T<sub>sat</sub> = <b>${tt(T)}</b>`)}${pill(`P<sub>sat</sub> = <b>${pp(P)}</b>`)}${hx?pill(x<=0?"Saturated liquid":x>=1?"Saturated vapor":`Saturated mixture, x = ${n(x)}`,1):""}</div>${msg}
+<div class="tw"><table><tr><th>Property<th>Unit<th>Sat. liquid (f)<th>Evap. (fg)<th>Sat. vapor (g)${hx?`<th class="m">Mixture`:""}</tr>${L.map(l=>`<tr><td>${l[1]}<td>${cvt(l[2],0)[0]}<td>${n(cv(l[2],l[3]))}<td>${n(cv(l[2],l[4]))}<td>${n(cv(l[2],l[5]))}${hx?`<td class="m"><b>${n(cv(l[2],l[3]+x*l[4]))}</b>`:""}</tr>`).join("")}</table></div>`+note(hx?"Mixture value = f + x·fg, where x = mass of vapor ÷ total mass. Interpolated between table rows.":"Showing saturated-liquid (f), evaporation (fg) and saturated-vapor (g) values. Enter a quality x, or a known v, u, h or s, to get a mixture.")}
+function sat(rows,by){const v=S.v,x=+v[by];if(v[by]===""||isNaN(x))return err("Enter a value above.");
+const r=by=="T"?at(rows,x,0,[1,3]):at(rows,x,1,[3],1);
+if(!r)return err(by=="T"?`Temperature must be between ${tt(rows[0][0])} and ${tt(rows[rows.length-1][0])}.`:`Pressure must be between ${pp(rows[0][1])} and ${pp(rows[rows.length-1][1])}.`);
+return satTable(r,v.x===""?null:+v.x,v.kp,v.kv)}
+function wState(){const v=S.v;if(v.T===""||v.P===""||isNaN(+v.T)||isNaN(+v.P))return err("Enter both T and P.");
+const T=+v.T,P=+v.P,sp=at(W,P,1,[3],1);if(!sp)return err(`Pressure must be between ${pp(W[0][1])} and ${pp(22064)}.`);
+const Ts=sp[0],hd=`<div class="pills">${pill(`T<sub>sat</sub> at this P = <b>${tt(Ts)}</b>`)}${pill(`T = <b>${tt(T)}</b>`)}${(q=>q?pill(`P<sub>sat</sub> at this T = <b>${pp(q[1])}</b>`):"")(at(W,T,0,[1,3]))}`;
+if(T<0.01)return err("Temperature must be at least "+tt(.01)+".");
+if(Math.abs(T-Ts)<0.05)return satTable(sp,null)+note("T ≈ T<sub>sat</sub>: the state sits on the saturation line. Add a quality x (Saturated, by P) to fix it.");
+if(T<Ts){const f=at(W,T,0,[1,3]);return hd+pill("Compressed liquid",1)+"</div>"+simple([["Specific volume v ≈ v<sub>f</sub>@T","m³/kg",f[2]],["Internal energy u ≈ u<sub>f</sub>@T","kJ/kg",f[4]],["Enthalpy h ≈ h<sub>f</sub>@T","kJ/kg",f[7]],["Entropy s ≈ s<sub>f</sub>@T","kJ/kg·K",f[10]]])+note(`T &lt; T<sub>sat</sub> (${tt(T)} &lt; ${tt(Ts)}), so the liquid is held above its boiling pressure. Approximation: use saturated-liquid values at the given T. At very high pressures use Table A–7.`)}
+if(P<50||P>10000)return err("Superheated data is built in for 50 kPa to 10 MPa. Outside that range, use Table A–6.");
+if(T>600)return err("Superheated data is built in up to "+tt(600)+".");
+const r=sh(P,T,sp);return hd+pill("Superheated vapor",1)+"</div>"+simple([["Specific volume v","m³/kg",r[1]],["Internal energy u","kJ/kg",r[2]],["Enthalpy h","kJ/kg",r[3]],["Entropy s","kJ/kg·K",r[4]]])+note(`T &gt; T<sub>sat</sub> (${tt(T)} &gt; ${tt(Ts)}), so the water is superheated steam. Values are interpolated between tabulated pressures (50, 100, 500, 1000, 2000, 5000, 10000 kPa) and temperatures.`)}
+function air(){const T=+S.v.T;if(S.v.T===""||isNaN(T))return err("Enter a temperature.");
+if(S.mode=="prop"){const r=at(A,T,0,[2,4]);if(!r)return err("Temperature must be between "+tk(200)+" and "+tk(2000)+".");
+return simple([["Enthalpy h","kJ/kg",r[1]],["Internal energy u","kJ/kg",r[3]],["Relative pressure P<sub>r</sub>","—",r[2]],["Relative volume v<sub>r</sub>","—",r[4]],["Entropy s°","kJ/kg·K",r[5]]])+note("Entropy change: s₂ − s₁ = s°₂ − s°₁ − R·ln(P₂/P₁), with R = "+(c=>n(c[1])+" "+c[0])(cvt("kJ/kg·K",.287))+".")}
+const rp=+S.v.r,r1=at(A,T,0,[2,4]);if(!r1)return err("T₁ must be between "+tk(200)+" and "+tk(2000)+".");if(!(rp>0))return err("Enter a positive pressure ratio.");
+const Pr2=r1[2]*rp,r2=at(A,Pr2,2,[4],1);if(!r2)return err("The resulting P<sub>r2</sub> falls outside the table. Try a smaller pressure ratio.");
+const Tk=T*Math.pow(rp,.4/1.4);
+return`<div class="pills">${pill(rp>1?"Compression":"Expansion",1)}${pill(`P<sub>r2</sub> = P<sub>r1</sub>·(P₂/P₁) = <b>${n(Pr2)}</b>`)}</div>`+simple([["Exit temperature T₂","K",r2[0]],["Inlet enthalpy h₁","kJ/kg",r1[1]],["Exit enthalpy h₂","kJ/kg",r2[1]],["Δh = h₂ − h₁","kJ/kg",r2[1]-r1[1]],["Work out, h₁ − h₂ (negative = input)","kJ/kg",r1[1]-r2[1]],["Constant-k estimate T₂ (k = 1.4)","K",Tk]])+note(rp>1?"Compressor: work input per unit mass = h₂ − h₁ = "+(c=>n(c[1])+" "+c[0])(cvt("kJ/kg",r2[1]-r1[1]))+".":"Turbine: work output per unit mass = h₁ − h₂.")+note("Uses P<sub>r</sub> from the air table (variable specific heats): P₂/P₁ = P<sub>r2</sub>/P<sub>r1</sub>.")}
+function isenGas(){const gn=S.v.g,g=G[gn],T=+S.v.T,P=+S.v.P,Tg=S.v.T2!=="";
+if(!g||!(T>0)||!(P>0))return err("Enter a positive T₁ and P₁.");
+const R=g[0],k=g[3],a=hs(gn,T),lo=gn=="Air"?200:300,hi=gn=="Air"?2000:3000;let T2,rp,tab=!!a;
+if(Tg){T2=+S.v.T2;if(!(T2>0))return err("Enter a positive final temperature.");const b=hs(gn,T2);if(a&&b)rp=Math.exp((b[1]-a[1])/R);else{tab=false;rp=Math.pow(T2/T,k/(k-1))}}
+else{rp=+S.v.r;if(!(rp>0))return err("Enter a positive pressure ratio.");
+if(a){const s2=a[1]+R*Math.log(rp);if(s2<hs(gn,lo)[1]||s2>hs(gn,hi)[1])return err("The final state falls outside the table range ("+tk(lo)+" to "+tk(hi)+"). Try a smaller pressure ratio.");let x=lo,y=hi;for(let i=0;i<60;i++){const m=(x+y)/2;if(hs(gn,m)[1]<s2)x=m;else y=m}T2=(x+y)/2}
+else T2=T*Math.pow(rp,(k-1)/k)}
+const b2=tab?hs(gn,T2):null,P2=P*rp,v1=R*T/P,v2=R*T2/P2,Tk=T*Math.pow(rp,(k-1)/k),
+hd=`<div class="pills">${pill(rp>1?"Compression":rp<1?"Expansion":"No change",1)}${pill("P₂/P₁ = <b>"+n(rp)+"</b>")}${pill("v₂/v₁ = <b>"+n(v2/v1)+"</b>")}${pill(tab?"Variable specific heats (tables)":"Constant specific heats")}</div>`,
+com=[["Final temperature T₂","K",T2],["Final pressure P₂","kPa",P2],["Specific volume v₁","m³/kg",v1],["Specific volume v₂","m³/kg",v2]];
+const rows=tab?com.concat([["Enthalpy h₁","kJ/kg",a[0]],["Enthalpy h₂","kJ/kg",b2[0]],["Δh = h₂ − h₁","kJ/kg",b2[0]-a[0]],["Steady-flow work out, h₁ − h₂ (negative = input)","kJ/kg",a[0]-b2[0]],["Closed-system work out, u₁ − u₂","kJ/kg",a[0]-b2[0]-R*(T-T2)],["Constant-k estimate of T₂","K",Tk]]):com.concat([["Δh ≈ c<sub>p</sub>(T₂ − T₁)","kJ/kg",g[1]*(T2-T)],["Steady-flow work out, −Δh","kJ/kg",-g[1]*(T2-T)],["Closed-system work out, −Δu","kJ/kg",-g[2]*(T2-T)]]);
+return hd+simple(rows)+note(tab?"Method: s°₂ = s°₁ + R·ln(P₂/P₁), then T₂ is read from the gas table (variable specific heats). Shortcut with constant k = "+k+": T₂ = T₁·(P₂/P₁)<sup>(k−1)/k</sup>.":"No table covers this gas or temperature, so constant c<sub>p</sub>, c<sub>v</sub> (300 K) and k = "+k+" are used: T₂ = T₁·(P₂/P₁)<sup>(k−1)/k</sup>.")}
+function hsBlock(gn,T,P){const g=G[gn],R=g[0],e=S.v.T2===""&&S.v.P2==="",T2=S.v.T2===""?T:+S.v.T2,P2=S.v.P2===""?P:+S.v.P2,a=hs(gn,T),b=hs(gn,T2);
+let h='<h3 class="sh">Enthalpy and entropy</h3>';
+if(!(T2>0)||!(P2>0))return h+err("Enter positive values for the final state.");
+if(a)h+=simple([["Enthalpy h","kJ/kg",a[0]],["Internal energy u = h − RT","kJ/kg",a[0]-R*T],["Entropy s° (at 1 atm)","kJ/kg·K",a[1]],["Entropy s at P = s° − R·ln(P/1 atm)","kJ/kg·K",a[1]-R*Math.log(P/101.325)]]);
+else h+=note("No h or s° table covers this gas and temperature ("+(gn=="Air"?"200–2000 K":"300–3000 K for tabulated gases")+"), so absolute values are not shown. Use the change Δ below.");
+if(!e){const d=T2-T,t=a&&b;
+h+='<h3 class="sh">Change from state 1 to state 2</h3>'+simple(t?[["Δh = h₂ − h₁","kJ/kg",b[0]-a[0]],["Δu = Δh − R·ΔT","kJ/kg",b[0]-a[0]-R*d],["Δs = s°₂ − s°₁ − R·ln(P₂/P₁)","kJ/kg·K",b[1]-a[1]-R*Math.log(P2/P)],["Δh if c<sub>p</sub> were constant","kJ/kg",g[1]*d]]:[["Δh ≈ c<sub>p</sub>·ΔT","kJ/kg",g[1]*d],["Δu ≈ c<sub>v</sub>·ΔT","kJ/kg",g[2]*d],["Δs ≈ c<sub>p</sub>·ln(T₂/T₁) − R·ln(P₂/P₁)","kJ/kg·K",g[1]*Math.log(T2/T)-R*Math.log(P2/P)]])+note(t?"Variable specific heats from the gas tables, interpolated. Δs = 0 means an isentropic process.":"Constant specific heats at 300 K (no table for this gas or range). Fine for small ΔT.")}
+return h}
+function gas(){const g=G[S.v.g],T=+S.v.T,P=+S.v.P;if(!g||S.v.T===""||S.v.P===""||!(T>0)||!(P>0))return err("Enter a positive T and P.");
+const v=g[0]*T/P,Tr=T/g[5],Pr=P/1000/g[6],Rg=g[0],Pc=g[6]*1000,a=27*Rg*Rg*g[5]*g[5]/(64*Pc),b=Rg*g[5]/(8*Pc);let Z=null;if(Tr>1){let lo=b*1.000001,hi=v*1e3+b;for(let i=0;i<200;i++){const m=(lo+hi)/2;if(Rg*T/(m-b)-a/m/m>P)lo=m;else hi=m}Z=P*((lo+hi)/2)/(Rg*T)}
+return`<div class="pills">${pill(`T<sub>r</sub> = <b>${n(Tr)}</b>`)}${pill(`P<sub>r</sub> = <b>${n(Pr)}</b>`)}${pill(Tr>2||Pr<.1?"Ideal-gas model is reasonable":"Check Z with the chart (Fig. A–15)",1)}</div>`+simple([["Specific volume v = RT/P","m³/kg",v],["Density ρ","kg/m³",1/v],["Compressibility Z = Pv/RT (van der Waals estimate, needs T &gt; T<sub>cr</sub>)","—",Z],["Molar volume","m³/kmol",v*g[4]],["Gas constant R","kJ/kg·K",g[0]],["c<sub>p</sub> (300 K)","kJ/kg·K",g[1]],["c<sub>v</sub> (300 K)","kJ/kg·K",g[2]],["k = c<sub>p</sub>/c<sub>v</sub>","—",g[3]],["Speed of sound √(kRT)","m/s",Math.sqrt(g[3]*g[0]*1000*T)],["Molar mass M","kg/kmol",g[4]]])+hsBlock(S.v.g,T,P)+note("Ideal gas: Pv = RT. Z close to 1 means the ideal-gas law works; the further Z is from 1, the less it can be trusted. Specific heats are the 300 K values (Table A–2a); for large temperature changes use Table A–2b/c.")}
+function calc(){let h;try{h=({"water.T":()=>sat(W,"T"),"water.P":()=>sat(W,"P"),"water.S":wState,"r134a.T":()=>sat(R,"T"),"r134a.P":()=>sat(R,"P"),"air.prop":air,"air.isen":air,"gas.prop":gas,"gas.isen":isenGas})[key()]();if(S.sub=="r134a")h+=note("Superheated R-134a is not built in; use Table A–13.")}catch(e){h=err("Check your inputs.")}$("#out").innerHTML=h}
+reset();render();
+</script></body></html>
